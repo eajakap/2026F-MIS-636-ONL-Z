@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: supplier-postgres
+    environment:
+      POSTGRES_DB: supplier_db
+      POSTGRES_USER: supplier_app
+      POSTGRES_PASSWORD: supplier_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - supplier_pgdata:/var/lib/postgresql/data
+      - ./docker/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supplier_app -d supplier_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  app:
+    build: ..
+    container_name: supplier-api
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/supplier_db
+      DB_USER: supplier_app
+      DB_PASSWORD: supplier_password
+      SPRING_FLYWAY_ENABLED: "false"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  supplier_pgdata:
